@@ -1,0 +1,10 @@
+# Cargo build products
+/target/
+
+# Keep generated Graphify data local.
+/graphify-out/
+
+# Local configuration
+.env
+.env.*
+!.env.example
