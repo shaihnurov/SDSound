@@ -1,0 +1,21 @@
+# Exclude build products, local configuration and captured media from indexing.
+target/
+graphify-out/
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.wav
+*.flac
+*.mp3
+*.aac
+*.m4a
+*.ogg
+*.opus
+*.pcm
+*.mp4
+*.mov
+*.webm
+*.pcap
+*.pcapng

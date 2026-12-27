@@ -2,11 +2,19 @@
 
 ## Documentation
 
-Check relative links, heading anchors, fenced examples and the rendered tables. Confirm the task index points to the right guide. Recalculate unit conversions and distinguish proposed targets from observations. A Markdown-only change needs no Cargo workspace.
+Check relative links, heading anchors, fenced examples and the rendered tables. Confirm the [task index](../../AGENTS.md#read-by-task) points to the right guide and each layer links back to the root. Recalculate unit conversions and distinguish proposed targets from observations. Follow the [Graphify checks](GRAPHIFY.md#verify-the-index) after refreshing the graph. A Markdown-only change needs no Cargo workspace.
+
+## Layer checks
+
+Compare the diagram, file examples and local instructions against the [dependency table](../architecture/ARCHITECTURE.md#dependency-rules). Inspect `cargo metadata --format-version 1 --no-deps` from the workspace root. Match each direct project dependency to the allowed list, including build, test and target-specific dependencies. Check the owning package of every new file.
+
+## Desktop checks
+
+When the [GPUI interface](../product/DESIGN.md) exists, test both themes, system appearance changes, large text, narrow windows and long device names. Check focus, screen-reader labels and keyboard access through the full flow. Confirm that theme changes leave all audio state untouched. Measure idle and active CPU, memory, frame times and input response with meters visible and hidden.
 
 ## Rust checks
 
-Once `Cargo.toml` exists, run the applicable checks from the workspace root with its configured toolchain.
+Run the applicable checks from the workspace root with the development toolchain.
 
 ```sh
 cargo fmt --all --check

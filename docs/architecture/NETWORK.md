@@ -6,7 +6,7 @@ This is the initial protocol design. No wire version or implementation has shipp
 
 When the user opens **Share audio**, advertise a temporary service on the chosen local interface using [DNS-SD](https://www.rfc-editor.org/rfc/rfc6763.html) over [mDNS](https://www.rfc-editor.org/rfc/rfc6762.html). Publish only a temporary alias, endpoint and protocol compatibility information. Stop advertising on timeout, cancellation or acceptance by the sender.
 
-The receiver browses when the picker is open. Deduplicate results, expire stale entries and allow manual local address entry when multicast fails. Both paths use the same [pairing checks](SECURITY.md#pairing-and-access). Limit connection attempts to the selected local network. Recheck the route after address or interface changes.
+The receiver browses when the picker is open. Deduplicate results, expire stale entries and allow manual local address entry when multicast fails. Both paths use the same [pairing checks](../../.github/SECURITY.md#pairing-and-access). Limit connection attempts to the selected local network. Recheck the route after address or interface changes.
 
 ## Connection lifecycle
 

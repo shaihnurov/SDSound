@@ -1,0 +1,4 @@
+# Design documents are the primary source of project context.
+demote_docs=false
+query_budget=1500
+query_depth=1
