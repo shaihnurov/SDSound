@@ -23,4 +23,4 @@ Every row is a candidate for investigation. Track **receive**, **share** and **p
 - Respect app exclusions and protected content. Request only the permissions the active role needs. Never read a microphone or forward screen frames as part of playback sharing.
 - Bind playback to the selected output where possible. Test removal, automatic speaker fallback, sleep, backgrounding and route changes on hardware. If isolation cannot be guaranteed, disclose the limitation and disable the private mode for that route.
 - Restore only routing changes SDSound still owns. Preserve changes made by the user during a session. Verify behavior after cancellation, interruption and process exit.
-- Record OS and device versions, permissions, capture scope, sender audibility, headphone type and observed results in the [hardware trial](TESTING.md#hardware-trial). Keep unsupported roles visible in the report.
+- Record OS and device versions, permissions, capture scope, sender audibility, headphone type and observed results in the [hardware trial](../development/TESTING.md#hardware-trial). Keep unsupported roles visible in the report.

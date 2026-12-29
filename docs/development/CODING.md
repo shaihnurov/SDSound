@@ -2,12 +2,15 @@
 
 ## Toolchain and formatting
 
-- Use stable Rust. Start new crates on edition 2024. Once a manifest and toolchain file exist, respect their edition, minimum Rust version and toolchain. Propose compatibility changes separately.
+- Use stable Rust. Start new crates on edition 2024. Respect the edition and minimum Rust version declared in the workspace manifest. Follow the toolchain file when one is present. Propose compatibility changes separately.
 - Follow the [Rust Style Guide](https://doc.rust-lang.org/style-guide/). Let `rustfmt` handle wrapping, indentation and trailing commas. Keep each attribute on its own line below the documentation.
 - Use English for identifiers, comments, documentation and commit messages. Use `snake_case` for modules, files, functions and bindings, `UpperCamelCase` for types and traits, and `SCREAMING_SNAKE_CASE` for constants and statics.
 - Name quantities by unit where the type is ambiguous. For example, distinguish `frames`, `samples` and `sample_rate_hz`. Use `Duration` for time intervals.
 
 ## Modules and interfaces
+
+- Choose the [owning layer](../architecture/ARCHITECTURE.md#dependency-rules) before naming a file. Read its local `AGENTS.md`. Group work by capability within that layer. Keep `lib.rs` focused on module declarations and the public API.
+- Use `src/audio.rs` with `src/audio/mixer.rs` for a module with children. Avoid parallel `audio.rs` and `audio/mod.rs` roots. Give helpers a home beside the behavior that uses them. Avoid generic `utils`, `helpers` or `common` folders.
 
 - Give a module one responsibility. Keep a type, its implementations, small helpers and unit tests together. Split by behavior when responsibilities diverge.
 - Default to private items and fields. Expose the smallest useful interface with `pub(super)`, `pub(crate)` or `pub`. Validate invariants in constructors.
@@ -51,6 +54,6 @@ After the summary, document units, ownership, side effects and thread restrictio
 ## Concurrency and performance
 
 - Give each resource a clear owner. Make cancellation explicit, stop callbacks before freeing their state and join workers off the audio thread. Handle partial startup and repeated shutdown.
-- Bound queues and retries. Specify what happens on saturation, timeout and disconnect. Apply the [audio callback rules](AUDIO.md#callback-rules) to every function called from a callback, including destructors.
+- Bound queues and retries. Specify what happens on saturation, timeout and disconnect. Apply the [audio callback rules](../architecture/AUDIO.md#callback-rules) to every function called from a callback, including destructors.
 - Measure a release build before and after an optimization. Keep the simpler solution when the gain is within measurement noise. Account for memory, battery and binary size as well as throughput.
 - Cover changed behavior and regressions with deterministic tests. Fix warnings at the source. Scope any necessary lint exception to the affected item and explain it. See [verification](TESTING.md#rust-checks) for commands.

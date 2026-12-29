@@ -4,7 +4,7 @@
 
 [Report a vulnerability privately on GitHub](https://github.com/shaihnurov/SDSound/security/advisories/new). Include the affected commit or release, platform, impact and minimal steps using synthetic data. Omit real recordings, personal device identifiers, credentials and keys. Keep sensitive details out of public issues and pull requests.
 
-SDSound is in the design stage. There are no supported releases yet. Reports about the design are welcome.
+SDSound is in early implementation. There are no supported releases yet. Reports about the design and initial code are welcome.
 
 ## Pairing and access
 
