@@ -10,6 +10,8 @@ SDS-01B completed [continuous integration](TESTING.md#continuous-integration) an
 
 SDS-01C records [independent platform capabilities](../architecture/decisions/0003-platform-capability-boundaries.md) and the [platform evidence](../architecture/PLATFORMS.md#capability-matrix) before portable audio interfaces are designed. Windows is the first hardware integration target. Capture scope, sender isolation, output safety and recovery still require [device trials](../architecture/PLATFORMS.md#hardware-validation).
 
+SDS-02 begins Phase II, the deterministic portable audio core. The new [audio formats and units](../architecture/AUDIO.md#audio-formats-and-units) in `sdsound-domain` distinguish source and output frame positions and check interleaved `f32` block sizes and exact sample lengths. Gain control, mixing, buffering and clock synchronization remain planned.
+
 The first end-to-end goal is to hear two independently controlled remote sources and local playback through one pair of headphones. The receiver owns the output. Each sender controls what it shares. The [architecture](../architecture/ARCHITECTURE.md) defines dependency direction and the [design](../product/DESIGN.md) defines the user experience.
 
 ## Milestones
