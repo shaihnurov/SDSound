@@ -46,6 +46,18 @@ flowchart LR
 
 Keep infrastructure and presentation independent. If a use case needs a new external capability, define the smallest useful port in application, implement it in infrastructure and wire it at startup. A new domain rule should be testable without GPUI, a network or an audio device.
 
+### Architecture enforcement
+
+[ADR 0002](decisions/0002-workspace-and-layer-boundaries.md) defines the permitted relationships. The [architecture checker](../../scripts/check-architecture.ps1) matches Cargo workspace member IDs to packages and verifies each member's name and manifest location. It checks every direct declaration, including development, build, optional and target-specific dependencies, even when the current build leaves them inactive.
+
+The checker also follows each member's resolved direct dependencies by exact Cargo package ID. A [Cargo patch](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section) in the workspace manifest or `.cargo/config.toml` can select a local package even when the declaration still names a registry or Git source.
+
+Every direct local dependency must match a registered SDSound member by name and normalized manifest location and follow the direction in the table above. This applies to explicit `path` declarations and to resolved packages with a `null` source. A rename, workspace exclusion or path outside the repository grants no exception.
+
+The rule covers direct dependencies of workspace members. For example, if Domain depends on an external package and only that package depends on a local helper, the helper is a transitive dependency of Domain and falls outside this check. Registry and Git dependencies require separate approval and cannot substitute for an SDSound layer.
+
+The [ARCH checks](../development/TESTING.md#layer-checks) enforce package boundaries. They cannot establish whether a module belongs in its layer, a member inherits the workspace lints, or desktop startup wires the correct adapters. Review those decisions alongside the code.
+
 ## File placement
 
 Choose the layer by responsibility, then the feature within it. These are example future paths. Create directories only when they have content.

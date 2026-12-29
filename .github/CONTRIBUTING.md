@@ -15,6 +15,30 @@ For bugs, include the commit, OS version, device roles, output route, network ty
 
 Use the [commit history](https://github.com/shaihnurov/SDSound/commits/main/) to trace changes and linked issues or pull requests to recover the rationale. Update the current design in place so a new reader can find it without replaying the history.
 
+## Verify a change
+
+[Continuous integration](../docs/development/TESTING.md#continuous-integration) checks the pull request merge revision and pushes to `main` on Ubuntu 24.04. Run ARCH, CORE and MSRV locally from the workspace root with PowerShell 7 and the [two Rust toolchains](../docs/development/TESTING.md#rust-checks).
+
+```sh
+pwsh -NoProfile -File ./scripts/check-architecture.ps1
+pwsh -NoProfile -File ./scripts/check-architecture.ps1 -SelfTest
+pwsh -NoProfile -File ./scripts/tests/check-architecture.integration.ps1
+cargo +1.101.0 tree --workspace --locked --edges features
+cargo +1.101.0 tree --workspace --locked --duplicates
+
+cargo +1.101.0 fmt --all --check
+cargo +1.101.0 check --workspace --all-targets --locked
+cargo +1.101.0 build --workspace --locked
+cargo +1.101.0 clippy --workspace --all-targets --locked -- -D warnings
+cargo +1.101.0 test --workspace --locked
+cargo +1.101.0 doc --workspace --no-deps --document-private-items --locked
+
+cargo +1.85.0 check -p sdsound-domain --all-targets --locked
+cargo +1.85.0 test -p sdsound-domain --locked
+```
+
+For an architecture failure, use the reported source, package name, kind and target to compare the declaration with the resolved package in [Cargo metadata](../docs/development/TESTING.md#layer-checks). Check for Cargo overrides, verify local membership and manifest location, and compare the dependency direction with [ADR 0002](../docs/architecture/decisions/0002-workspace-and-layer-boundaries.md). Correct the declaration or override, or move the responsibility to the owning layer. Run [release checks](../docs/development/TESTING.md#release-checks) separately.
+
 ## Licensing
 
 Submit contributions under the project's dual license, [MIT](../LICENSE-MIT) or [Apache-2.0](../LICENSE-APACHE) at the recipient's option. Flag any third-party material and its license for review.

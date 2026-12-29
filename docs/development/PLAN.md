@@ -6,6 +6,8 @@ SDSound is in early implementation. SDS-01 established a minimal Cargo workspace
 
 SDS-01A pins the development toolchain, centralizes formatting and lint rules, enables release overflow checks and defines [verification on both Rust versions](TESTING.md#rust-checks). The first two architecture decisions cover the [Rust toolchain and MSRV](../architecture/decisions/0001-rust-toolchain-and-msrv.md) and [workspace and layer boundaries](../architecture/decisions/0002-workspace-and-layer-boundaries.md).
 
+SDS-01B implements [continuous integration](TESTING.md#continuous-integration) and [architecture enforcement](../architecture/ARCHITECTURE.md#architecture-enforcement). The CORE, MSRV and ARCH commands have passed locally. The first GitHub-hosted run remains unverified pending publication.
+
 The first end-to-end goal is to hear two independently controlled remote sources and local playback through one pair of headphones. The receiver owns the output. Each sender controls what it shares. The [architecture](../architecture/ARCHITECTURE.md) defines dependency direction and the [design](../product/DESIGN.md) defines the user experience.
 
 ## Milestones

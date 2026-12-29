@@ -4,16 +4,47 @@
 
 Check relative links, heading anchors, fenced examples and the rendered tables. Confirm the [task index](../../AGENTS.md#read-by-task) points to the right guide and each layer links back to the root. Recalculate unit conversions and distinguish proposed targets from observations. Follow the [Graphify checks](GRAPHIFY.md#verify-the-index) after refreshing the graph. A Markdown-only change needs no Cargo workspace.
 
+## Continuous integration
+
+The [CI workflow](../../.github/workflows/ci.yml) checks the proposed merge revision of pull requests targeting `main` and each push to `main`. A new run supersedes earlier runs for the same pull request. Pushes and other pull requests have independent runs.
+
+| Group | Checks on one Ubuntu 24.04 runner | Local commands |
+| --- | --- | --- |
+| ARCH | Validate declared and resolved direct dependencies, run synthetic and Cargo integration tests, and inspect the feature tree and duplicate versions. | [Layer checks](#layer-checks) |
+| CORE | Check formatting and all targets, build, run Clippy with warnings denied, run tests and doctests, and build private documentation. | [Development toolchain](#development-toolchain) |
+| MSRV | Check all Domain targets and run tests and doctests with Rust 1.85.0. | [Portable core MSRV](#portable-core-msrv) |
+
+The job checks the workspace toolchain selection and both rustc and Cargo versions before these steps. It stops at the first failure or after 15 minutes. Rerun the failing command from the workspace root with the same toolchain. If `--locked` fails, review the manifests and committed lockfile together. [Release checks](#release-checks) run separately on the developer's machine. CI provides no evidence of audio performance or device support.
+
 ## Layer checks
 
-Compare the diagram, file examples and local instructions against the [dependency table](../architecture/ARCHITECTURE.md#dependency-rules). Inspect the workspace from its root.
+Run ARCH from the workspace root with PowerShell 7 and Rust 1.101.0. The [architecture checker](../../scripts/check-architecture.ps1) locates the workspace relative to the script and runs the metadata command below once. Full resolution enables all workspace features and includes every target. Cargo may download uncached dependencies even with `--locked`.
 
 ```sh
-cargo +1.101.0 metadata --format-version 1 --no-deps --locked
-cargo +1.101.0 tree --workspace --locked
+pwsh -NoProfile -File ./scripts/check-architecture.ps1
+pwsh -NoProfile -File ./scripts/check-architecture.ps1 -SelfTest
+pwsh -NoProfile -File ./scripts/tests/check-architecture.integration.ps1
+cargo +1.101.0 tree --workspace --locked --edges features
+cargo +1.101.0 tree --workspace --locked --duplicates
 ```
 
-Check each member's declared dependencies in the metadata, including build, test and target-specific dependencies. Match each direct project dependency to the allowed list. Check the owning package of every new file. Currently the only member is `sdsound-domain` and it has no dependencies.
+`-SelfTest` checks the validator against synthetic metadata without Cargo, network access or filesystem fixtures. It covers the [dependency table](../architecture/ARCHITECTURE.md#dependency-rules), external packages, patches and malformed metadata.
+
+The [Cargo integration tests](../../scripts/tests/check-architecture.integration.ps1) run a copy of the checker offline in temporary workspaces. They verify valid dependencies and reproduce local overrides from both the workspace manifest and Cargo configuration. The tests verify which package Cargo actually selects and confirm that the checker accepts permitted local overrides from registered workspace members and rejects invalid dependencies for the expected reasons. Separate cases check missing and stale lockfiles.
+
+An empty duplicate report (`nothing to print` with exit code 0) is valid. To investigate a failure, inspect [Cargo metadata](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html) and compare the default tree with one that includes optional and platform-specific dependencies.
+
+```sh
+cargo +1.101.0 metadata --format-version 1 --all-features --locked
+cargo +1.101.0 tree --workspace --locked
+cargo +1.101.0 tree --workspace --all-features --target all --locked
+```
+
+1. Match the source member's ID in `workspace_members` to `packages[].id`. Find the declaration in `dependencies` by package name, kind and target condition. Check explicit local paths even for inactive declarations.
+2. Find the same ID in `resolve.nodes`. Use `deps[].pkg` to look up the selected package by exact ID in `packages`. Check its `name`, `source` and `manifest_path`. The edge's `dep_kinds` lists the kinds and target conditions.
+3. If an external declaration resolves locally, inspect `[patch]` in the root manifest and applicable Cargo configuration. Verify that the selected package is a registered member at the approved location and that [ADR 0002](../architecture/decisions/0002-workspace-and-layer-boundaries.md) allows the dependency.
+
+Compare the diagram, file examples and local instructions, and check file ownership and lint inheritance manually. Currently the only member is `sdsound-domain` and it has no dependencies.
 
 ## Desktop checks
 
@@ -32,6 +63,7 @@ rustup show active-toolchain
 rustc --version
 cargo --version
 rustc +1.101.0 --version
+cargo +1.101.0 --version
 cargo +1.101.0 fmt --version
 cargo +1.101.0 clippy --version
 ```
@@ -53,6 +85,7 @@ Select Rust 1.85.0 explicitly for each portable package. The package's `rust-ver
 
 ```sh
 rustc +1.85.0 --version
+cargo +1.85.0 --version
 cargo +1.85.0 check -p sdsound-domain --all-targets --locked
 cargo +1.85.0 test -p sdsound-domain --locked
 ```
