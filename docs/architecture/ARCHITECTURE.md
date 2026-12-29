@@ -21,6 +21,8 @@ Start with the LAN design. It lets us test mixing independently of headset firmw
 
 Use Clean Architecture. In the [Cargo workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html), give each layer its own package so Cargo can enforce dependency boundaries. Only `sdsound-domain` exists so far. The other layer directories contain instructions only. Add manifests, entry points and feature modules during implementation as each package gets a real responsibility.
 
+See [ADR 0001](decisions/0001-rust-toolchain-and-msrv.md) for the development toolchain and portable core MSRV. [ADR 0002](decisions/0002-workspace-and-layer-boundaries.md) explains the workspace layout, dependency direction and manual dependency injection at desktop startup.
+
 | Layer and local guide | Responsibility | Allowed direct SDSound dependencies |
 | --- | --- | --- |
 | [Domain](../../crates/domain/AGENTS.md) | Audio math, mixing, source invariants and state transitions | None |

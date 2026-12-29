@@ -4,6 +4,9 @@
 # Keep generated Graphify data local.
 /graphify-out/
 
+# JetBrains IDE configuration
+/.idea/
+
 # Local configuration
 .env
 .env.*

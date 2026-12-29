@@ -13,15 +13,15 @@ One device owns the headphones and plays the mix. Other devices send approved au
 
 ## Read by task
 
-Open only the guides relevant to the request, then the files they identify. Follow a cross-link when the change crosses that boundary. Do not scan the repository or load every guide.
+Open only the relevant guides and the files they identify. Before changing established architecture, check `docs/architecture/decisions/` for architecture decision records (ADRs) and read the relevant ones. Do not scan the repository or load every guide.
 
 | Task | Guide |
 | --- | --- |
 | Public scope, status or licensing | [README.md](README.md) |
 | Milestones, scope and acceptance criteria | [PLAN.md](docs/development/PLAN.md) |
-| Layer boundaries, dependencies or file placement | [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) |
+| Layer boundaries, dependencies or file placement | [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) and [ADR 0002](docs/architecture/decisions/0002-workspace-and-layer-boundaries.md) |
 | GPUI, typography, themes, controls or errors | [DESIGN.md](docs/product/DESIGN.md) |
-| Rust structure, comments or review | [CODING.md](docs/development/CODING.md) |
+| Rust toolchain, MSRV, structure, comments or review | [CODING.md](docs/development/CODING.md) and [ADR 0001](docs/architecture/decisions/0001-rust-toolchain-and-msrv.md) |
 | Capture buffers, timing, mixing or callbacks | [AUDIO.md](docs/architecture/AUDIO.md) |
 | Discovery, sessions, packets or compatibility | [NETWORK.md](docs/architecture/NETWORK.md) |
 | OS APIs, permissions or routing | [PLATFORMS.md](docs/architecture/PLATFORMS.md) |
