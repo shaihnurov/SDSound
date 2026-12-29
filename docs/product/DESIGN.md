@@ -5,9 +5,11 @@ Use [GPUI](https://gpui.rs/docs/) for the desktop application. The product shoul
 ## Minimal interface
 
 - Start with a single quiet window. Show the selected output and a clear primary action above a compact list of sources. Use whitespace, alignment and subtle separators to group information.
-- Keep listening and sharing easy to distinguish. Show the destination and an immediately accessible stop action throughout an active share. Keep diagnostics in a secondary view.
+- Keep listening and sharing easy to distinguish. Keep diagnostics in a secondary view.
+- Throughout an active share, the sharing indicator must stay visible and the destination must remain identifiable. **Stop sharing** must stay visible and immediately accessible by keyboard and pointer without opening a menu.
+- These requirements apply even in narrow windows, with long device names and at larger system font sizes. Secondary controls may wrap, collapse or move to a secondary view.
 - Give each row a stable reading order. Place the device name and text status together, then the volume control, value and mute action. Keep secondary actions available by keyboard. Let long names truncate with access to the full name.
-- In an empty state, explain the next action. Do not invent devices, activity meters or latency values. At narrow widths, wrap controls below the name before hiding important status or stop actions.
+- In an empty state, explain the next action. Do not invent devices, activity meters or latency values.
 
 ## Typography
 
