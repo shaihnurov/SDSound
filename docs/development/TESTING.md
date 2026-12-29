@@ -6,7 +6,14 @@ Check relative links, heading anchors, fenced examples and the rendered tables. 
 
 ## Layer checks
 
-Compare the diagram, file examples and local instructions against the [dependency table](../architecture/ARCHITECTURE.md#dependency-rules). Inspect `cargo metadata --format-version 1 --no-deps` from the workspace root. Match each direct project dependency to the allowed list, including build, test and target-specific dependencies. Check the owning package of every new file.
+Compare the diagram, file examples and local instructions against the [dependency table](../architecture/ARCHITECTURE.md#dependency-rules). Inspect the workspace from its root.
+
+```sh
+cargo +1.101.0 metadata --format-version 1 --no-deps --locked
+cargo +1.101.0 tree --workspace --locked
+```
+
+Check each member's declared dependencies in the metadata, including build, test and target-specific dependencies. Match each direct project dependency to the allowed list. Check the owning package of every new file. Currently the only member is `sdsound-domain` and it has no dependencies.
 
 ## Desktop checks
 
@@ -14,16 +21,50 @@ When the [GPUI interface](../product/DESIGN.md) exists, test both themes, system
 
 ## Rust checks
 
-Run the applicable checks from the workspace root with the development toolchain.
+Run the applicable checks from the workspace root. Exercise platform-specific code on its target OS. Record skipped checks and reasons. A cross-build alone cannot establish that permission prompts, audio capture or route changes work.
+
+### Development toolchain
+
+Confirm that rustup selects 1.101.0 through [rust-toolchain.toml](../../rust-toolchain.toml) and that unqualified `rustc` and `cargo` report that version. The minimal profile also needs rustfmt and Clippy.
 
 ```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo doc --workspace --no-deps --document-private-items
+rustup show active-toolchain
+rustc --version
+cargo --version
+rustc +1.101.0 --version
+cargo +1.101.0 fmt --version
+cargo +1.101.0 clippy --version
 ```
 
-Exercise platform-specific code on its target OS. Record skipped checks and reasons. A cross-build alone cannot establish that permission prompts, audio capture or route changes work.
+Check formatting without rewriting files. Run Clippy on all targets with warnings treated as errors, including the [workspace lints](CODING.md#workspace-lints). Run unit tests and doctests and build the documentation, including private items. Use `--locked` to catch unexpected lockfile changes.
+
+```sh
+cargo +1.101.0 fmt --all --check
+cargo +1.101.0 check --workspace --all-targets --locked
+cargo +1.101.0 build --workspace --locked
+cargo +1.101.0 clippy --workspace --all-targets --locked -- -D warnings
+cargo +1.101.0 test --workspace --locked
+cargo +1.101.0 doc --workspace --no-deps --document-private-items --locked
+```
+
+### Portable core MSRV
+
+Select Rust 1.85.0 explicitly for each portable package. The package's `rust-version` declaration alone cannot detect use of newer APIs. Only Domain exists today. Add Application to these checks when its package exists. The desktop MSRV will be decided separately under [ADR 0001](../architecture/decisions/0001-rust-toolchain-and-msrv.md).
+
+```sh
+rustc +1.85.0 --version
+cargo +1.85.0 check -p sdsound-domain --all-targets --locked
+cargo +1.85.0 test -p sdsound-domain --locked
+```
+
+### Release checks
+
+Build and run the same tests with optimizations and integer overflow checks enabled. When changing the profile, verify that a fresh verbose release build passes `-C overflow-checks=on` to rustc. Check that boundary cases still return the documented results without panicking.
+
+```sh
+cargo +1.101.0 build --workspace --release --locked
+cargo +1.101.0 test --workspace --release --locked
+```
 
 ## Deterministic cases
 

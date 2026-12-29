@@ -2,10 +2,18 @@
 
 ## Toolchain and formatting
 
-- Use stable Rust. Start new crates on edition 2024. Respect the edition and minimum Rust version declared in the workspace manifest. Follow the toolchain file when one is present. Propose compatibility changes separately.
-- Follow the [Rust Style Guide](https://doc.rust-lang.org/style-guide/). Let `rustfmt` handle wrapping, indentation and trailing commas. Keep each attribute on its own line below the documentation.
+- Use [Rust 1.101.0](../../rust-toolchain.toml) with rustfmt and Clippy for development. Use edition 2024 and keep the portable core compatible with Rust 1.85.0. Propose compatibility changes separately under [ADR 0001](../architecture/decisions/0001-rust-toolchain-and-msrv.md).
+- Follow the [Rust Style Guide](https://doc.rust-lang.org/style-guide/). Let [rustfmt](../../rustfmt.toml) handle wrapping, indentation and trailing commas using the 2024 language and style editions, a maximum width of 100 columns and four spaces per indent. Keep each attribute on its own line below the documentation.
 - Use English for identifiers, comments, documentation and commit messages. Use `snake_case` for modules, files, functions and bindings, `UpperCamelCase` for types and traits, and `SCREAMING_SNAKE_CASE` for constants and statics.
 - Name quantities by unit where the type is ambiguous. For example, distinguish `frames`, `samples` and `sample_rate_hz`. Use `Duration` for time intervals.
+
+## Workspace lints
+
+- Inherit the [workspace lints](../../Cargo.toml) with `workspace = true` under `[lints]` in each member manifest. Rust forbids `unsafe_code` and denies `unsafe_op_in_unsafe_fn` and `unused_must_use`. Clippy reads the minimum supported Rust version (MSRV) from the package's `rust-version`.
+- Clippy warns on `all` at priority `-1` so individual rules take precedence. It also warns on `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented` and `dbg_macro`. The [required Clippy check](TESTING.md#rust-checks) treats warnings as errors with `-D warnings`.
+- The [test exceptions](../../clippy.toml) allow `unwrap()`, `expect()` and `panic!()` in test functions and `#[cfg(test)]` code.
+- Clippy's default exceptions for [`unwrap()`](https://doc.rust-lang.org/clippy/lint_configuration.html#allow-unwrap-in-consts) and [`expect()`](https://doc.rust-lang.org/clippy/lint_configuration.html#allow-expect-in-consts) apply to expressions that Rust must evaluate at compile time, such as a `const` initializer. A failed `unwrap()` there is a compilation error. A `const fn` can also be called at runtime.
+- In production runtime code, `unwrap_used`, `expect_used` and `panic` still apply. Validate runtime input explicitly and return recoverable errors. Never use panics for control flow in audio callbacks.
 
 ## Modules and interfaces
 
@@ -48,8 +56,9 @@ After the summary, document units, ownership, side effects and thread restrictio
 
 - Borrow slices and strings when ownership stays with the caller. Transfer ownership explicitly. Use `Arc` only for shared ownership and explain necessary copies in hot paths.
 - Use `Option` for expected absence and `Result` for recoverable failures. Propagate errors with `?`. Preserve causes and provide enough context for callers to distinguish denial, disconnect and unsupported capability.
-- Check sizes, arithmetic and conversions at input boundaries. Avoid unchecked indexing, `unwrap()`, `expect()` and panics on runtime input. A test may fail loudly. Explain any invariant that makes a production assertion necessary.
-- Prefer safe Rust. Isolate unavoidable `unsafe` in a small wrapper, document caller obligations on unsafe APIs and justify each unsafe operation with an adjacent `// SAFETY:` comment. Keep panics from crossing foreign boundaries.
+- Validate sizes and conversions. Use checked arithmetic at external input boundaries and in real-time audio calculations. Handle overflow explicitly, as in `frames.checked_mul(channels.get())`. Release overflow checks can add runtime cost and panic on overflow. They are a safeguard against bugs. Never rely on a panic to handle invalid input.
+- Avoid unchecked indexing, `unwrap()`, `expect()` and panics on runtime input. Explain any invariant that makes a production assertion necessary.
+- Domain and the future Application layer must contain only safe Rust. An Infrastructure adapter that needs unsafe FFI requires a [separately reviewed lint policy](../architecture/decisions/0002-workspace-and-layer-boundaries.md). Isolate unsafe operations in small wrappers, document caller obligations and justify each operation with an adjacent `// SAFETY:` comment. Keep panics from crossing foreign boundaries.
 
 ## Concurrency and performance
 

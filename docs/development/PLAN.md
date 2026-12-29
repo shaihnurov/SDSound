@@ -2,7 +2,9 @@
 
 ## Current scope
 
-SDSound is in early implementation. The minimal Cargo workspace contains only the `sdsound-domain` library. The repository defines responsibilities, user flows and verification criteria. The UI, audio engine, capture and transport are still planned. No platform support has been verified.
+SDSound is in early implementation. SDS-01 established a minimal Cargo workspace with one dependency-free library, `sdsound-domain`, and its checked `sample_count` function. The UI, audio engine, capture and transport are still planned. No platform support has been verified.
+
+SDS-01A pins the development toolchain, centralizes formatting and lint rules, enables release overflow checks and defines [verification on both Rust versions](TESTING.md#rust-checks). The first two architecture decisions cover the [Rust toolchain and MSRV](../architecture/decisions/0001-rust-toolchain-and-msrv.md) and [workspace and layer boundaries](../architecture/decisions/0002-workspace-and-layer-boundaries.md).
 
 The first end-to-end goal is to hear two independently controlled remote sources and local playback through one pair of headphones. The receiver owns the output. Each sender controls what it shares. The [architecture](../architecture/ARCHITECTURE.md) defines dependency direction and the [design](../product/DESIGN.md) defines the user experience.
 
