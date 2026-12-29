@@ -17,6 +17,12 @@ The receiver mixes remote streams into one output. Let the OS mix that output wi
 
 Start with the LAN design. It lets us test mixing independently of headset firmware and keep audio on the user's own network. The choice is provisional until the [hardware tests](../development/TESTING.md#hardware-trial) establish latency, routing privacy and resource use.
 
+## Platform capabilities
+
+[ADR 0003](decisions/0003-platform-capability-boundaries.md) separates receiving, capture scope, sender isolation and confirmed receiver output. Application checks the prerequisites for each operation using state reported by Infrastructure. Presentation must explain restrictions and distinguish private sharing from explicitly approved mirroring. A receiver can work without permission to capture playback.
+
+Use the [capability matrix](PLATFORMS.md#capability-matrix) for platform evidence and the [hardware scenarios](PLATFORMS.md#hardware-validation) to verify each route. Windows is the first integration target. API availability alone establishes no support claim.
+
 ## Dependency rules
 
 Use Clean Architecture. In the [Cargo workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html), give each layer its own package so Cargo can enforce dependency boundaries. Only `sdsound-domain` exists so far. The other layer directories contain instructions only. Add manifests, entry points and feature modules during implementation as each package gets a real responsibility.
