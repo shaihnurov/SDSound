@@ -22,6 +22,30 @@ For example, a 240-frame stereo block at 48,000 Hz has the following dimensions.
 | Samples | 240 frames × 2 channels | 480 samples |
 | Internal storage | 480 samples × 4 bytes per `f32` | 1,920 bytes |
 
+## Source state and gain
+
+[`Gain`](../../crates/domain/src/audio/gain.rs) is a linear `f32` amplitude multiplier. `Gain::new` accepts the inclusive range from `0.0` (silence) to `1.0` (unity). It rejects negative values, amplification, NaN and both infinities without clamping. The future mixer will reserve headroom separately from the listener's gain.
+
+Each [`SourceState`](../../crates/domain/src/session/source.rs) has a stable, session-local `SourceId` and starts unmuted at an explicit initial gain. The **configured gain** is the listener's selection. The **effective gain** is the current multiplier. Its target is silence while muted and the configured gain otherwise. Changing or advancing one source leaves all other sources and their transitions untouched.
+
+### Gain transitions
+
+Supply a positive `FrameCount` when creating a source. Each new target starts a linear ramp from the current effective gain over that many output frames. Call `advance_frame` once per output frame and use its result for every channel of that frame. Keep the same state across blocks. Reading `effective_gain` advances nothing.
+
+For a ramp of `N` frames, frame `k` covers the fraction `k / N` of the change, starting at `k = 1`. Integer progress and fixed endpoints avoid cumulative rounding drift. Adjacent frames can round to the same `f32`. Frame `N` returns the exact target and the gain then stays there. A one-frame ramp reaches its target on the next call. An unchanged target preserves progress.
+
+Over four frames, unity to silence gives `0.75, 0.50, 0.25, 0.0`. Silence to unity gives `0.25, 0.50, 0.75, 1.0`. At 48,000 Hz, 240 frames take 5 ms. This duration is an experimental reference. No optimum has been measured.
+
+### Mute and volume changes
+
+- `set_muted(true)` saves the configured gain, marks the source muted immediately and fades toward silence. The stream stays connected.
+- `set_muted(false)` restores the saved selection from the current effective gain, even during a fade. A configured gain of zero is distinct from mute and stays silent on unmute.
+- `set_gain` with a different value clears mute and ramps directly to the new selection. Resubmitting the configured gain or the current mute state leaves both mute and progress unchanged.
+
+For example, mute a source set to `0.70` and let it reach silence. Selecting `0.30` unmutes it. A four-frame ramp then produces `0.075, 0.15, 0.225, 0.30` without restoring `0.70` first.
+
+Mute controls listening only. Stopping capture or transmission, revoking permission and invalidating a session must never wait for a fade.
+
 ## Capture and playback
 
 The following capture, conversion and mixing steps are planned.

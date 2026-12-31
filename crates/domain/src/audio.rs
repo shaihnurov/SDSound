@@ -1,5 +1,5 @@
 // <summary>
-//! Describes interleaved audio blocks and positions on independent timelines
+//! Defines interleaved audio blocks, independent timelines and linear gain
 // </summary>
 //!
 //! # Examples
@@ -16,8 +16,11 @@
 //! ```
 
 mod format;
+mod gain;
 
 pub use format::{
     AudioFormat, BlockDimensions, FormatError, FrameCount, OutputFramePosition, SampleCount,
     SourceFramePosition,
 };
+pub(crate) use gain::GainRamp;
+pub use gain::{Gain, GainError};
