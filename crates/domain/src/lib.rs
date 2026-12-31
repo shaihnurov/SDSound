@@ -1,10 +1,11 @@
 // <summary>
-//! Defines portable audio formats, units and checked block sizes
+//! Defines portable audio formats, checked block sizes and per-source controls
 // </summary>
 
 use std::num::NonZeroUsize;
 
 pub mod audio;
+pub mod session;
 
 // <summary>
 /// Returns the number of samples needed to hold complete audio frames
