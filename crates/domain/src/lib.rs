@@ -1,8 +1,10 @@
 // <summary>
-//! Calculates sample counts for interleaved audio
+//! Defines portable audio formats, units and checked block sizes
 // </summary>
 
 use std::num::NonZeroUsize;
+
+pub mod audio;
 
 // <summary>
 /// Returns the number of samples needed to hold complete audio frames
