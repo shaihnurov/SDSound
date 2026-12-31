@@ -101,16 +101,38 @@ cargo +1.101.0 test --workspace --release --locked
 
 ## Deterministic cases
 
-Use synthetic impulses, distinct tones, fake devices and a controllable clock. Avoid sleep-based timing assertions. Keep input audio and secrets out of fixtures.
+Use synthetic impulses, distinct tones, fake devices and a controllable clock. Avoid sleep-based timing assertions. Keep captured audio and secrets out of fixtures. The following scenarios include future engine, session and transport integration.
 
 | Case | Expected result |
 | --- | --- |
 | Two sources plus local playback | Each signal is present once. Muting or removing one remote source preserves the other and local playback. |
-| Empty, short or oversized block | All output samples are initialized. Invalid lengths are rejected before allocation. No panic or stale samples. |
+| Empty, short or oversized output | Invalid lengths return an error and the entire supplied slice contains silence. No panic or stale samples. |
 | High combined gain, non-finite samples | Output stays finite and within the destination range. Healthy inputs keep playing. |
 | Reordering, duplication, loss and drift | Each block plays at most once. Buffer occupancy stays bounded. A stalled sender cannot delay another. |
 | Spoofed discovery, changed key or revoked peer | No capture or media before verification and consent. Pending starts and old packets fail after revocation. |
 | Permission loss, stop or route change | Capture and playback stop as applicable. Queued audio expires. A new endpoint needs confirmation. |
+
+### Two-source mixer
+
+Run the [public API integration tests](../../crates/domain/tests/mixing.rs) from the workspace root. They exercise the [experimental mixer](../architecture/AUDIO.md#experimental-two-source-mixer) with synthetic samples in memory. The output path ends at the caller's slice. No device, engine, clock or network is involved.
+
+```sh
+cargo +1.101.0 test -p sdsound-domain --locked --test mixing
+cargo +1.101.0 test -p sdsound-domain --release --locked --test mixing
+cargo +1.85.0 test -p sdsound-domain --locked --test mixing
+```
+
+| Case | Expected result |
+| --- | --- |
+| Zero, one or two sources | Both absent produce silence. Either source alone retains the `0.5` factor. Removing, muting or adjusting its peer leaves its contribution unchanged. |
+| Independent transitions | Each source advances once per output frame. A lone unity signal muted over four frames gives `0.375, 0.25, 0.125, 0.0`. Verify unmute, volume changes during mute, repeated commands, retargeting and different ramp lengths. |
+| Mono, stereo and multichannel | Each channel keeps its position and uses the same gain as the rest of its frame. Isolated signals stay isolated. |
+| Partial input availability | Empty, short and incomplete inputs keep time. Complete frames survive, missing frames contribute silence and the other source continues. An oversized input's suffix remains available for the next call. |
+| Numerical limits | Replace individual NaN and infinite samples with silence. Check subnormals, both finite extremes, opposite signs and both peak limits. At unity, `2.0` with `-1.0` gives `0.5`. Output is always finite and bounded by `[-1.0, 1.0]`. |
+| Output storage | Overwrite NaN and unrelated values. A partial output frame returns `IncompleteFrame`. The wrong number of whole frames returns `SampleCountMismatch`. Both failures clear the entire slice and preserve both states. |
+| Determinism | Repeat the same inputs, swap slots and split blocks at different boundaries. Compare output bits and final effective gains. |
+
+Use exact comparisons for binary fractions and transition endpoints. Bound rounding error explicitly for decimal inputs. Review the [callback constraints](../architecture/AUDIO.md#callback-rules) in code. These tests establish functional behavior only.
 
 ## Hardware trial
 

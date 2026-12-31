@@ -12,7 +12,7 @@ The [domain audio module](../../crates/domain/src/audio.rs) uses interleaved `f3
 
 `AudioFormat::block_dimensions` requires at least one frame. It checks the sample count first, then multiplies by `size_of::<f32>()` with a separate overflow check. Only then does it return `BlockDimensions`. A byte count that fits in `usize` can still exceed Rust's `isize::MAX` allocation limit or available memory. These calculations allocate no sample storage.
 
-Call `BlockDimensions::validate_sample_count` with the actual interleaved length before reading samples. A partial final frame gives `FormatError::IncompleteFrame`. Too few or too many whole frames, including an empty slice, give `FormatError::SampleCountMismatch`.
+Use `BlockDimensions::validate_sample_count` whenever a slice must match a block exactly. A partial final frame gives `FormatError::IncompleteFrame`. Too few or too many whole frames, including an empty slice, give `FormatError::SampleCountMismatch`. The [mixer](#input-and-output-buffers) requires this exact match for output and accepts partial availability on each input.
 
 For example, a 240-frame stereo block at 48,000 Hz has the following dimensions. The format and block size can vary.
 
@@ -24,7 +24,7 @@ For example, a 240-frame stereo block at 48,000 Hz has the following dimensions.
 
 ## Source state and gain
 
-[`Gain`](../../crates/domain/src/audio/gain.rs) is a linear `f32` amplitude multiplier. `Gain::new` accepts the inclusive range from `0.0` (silence) to `1.0` (unity). It rejects negative values, amplification, NaN and both infinities without clamping. The future mixer will reserve headroom separately from the listener's gain.
+[`Gain`](../../crates/domain/src/audio/gain.rs) is a linear `f32` amplitude multiplier. `Gain::new` accepts the inclusive range from `0.0` (silence) to `1.0` (unity). It rejects negative values, amplification, NaN and both infinities without clamping. The mixer reserves headroom separately from the listener's gain.
 
 Each [`SourceState`](../../crates/domain/src/session/source.rs) has a stable, session-local `SourceId` and starts unmuted at an explicit initial gain. The **configured gain** is the listener's selection. The **effective gain** is the current multiplier. Its target is silence while muted and the configured gain otherwise. Changing or advancing one source leaves all other sources and their transitions untouched.
 
@@ -46,14 +46,58 @@ For example, mute a source set to `0.70` and let it reach silence. Selecting `0.
 
 Mute controls listening only. Stopping capture or transmission, revoking permission and invalidating a session must never wait for a fade.
 
+## Experimental two-source mixer
+
+[`sdsound_domain::audio::mix`](../../crates/domain/src/audio/mixer.rs) renders one block from zero, one or two sources into the caller's interleaved `f32` slice. The caller supplies a nonempty `BlockDimensions` and aligns the inputs in time, sample rate and channel order. The mixer holds no state between calls. Keep the same `SourceState` for each connected source across blocks.
+
+### Input and output buffers
+
+The mixer validates the output length before reading input or advancing either source. On failure it fills the entire supplied output with silence and returns the [exact length error](#checked-block-dimensions). On success it overwrites every sample, including when both inputs are absent.
+
+| Input slot | Contribution | Gain progression |
+| --- | --- | --- |
+| `None` | Disconnected, always silent | No state accessed |
+| `Some((state, &[]))` | Connected, temporarily silent | One step per output frame |
+| Short or partial input | Use all complete frames, then silence in every channel. Ignore a trailing partial frame. | One step per output frame, including missing frames |
+| Complete or oversized input | Use exactly the requested frames. Leave the suffix with the caller. | One step per requested frame |
+
+For each connected input, the consumed prefix after success is `min(input.len() / channels, block.frames().0)` complete frames. Multiply by `channels` for the sample offset. For example, a two-frame stereo request uses the first four of six samples. The caller can supply the last two on the next call. The mixer never scans, copies or queues the unused tail.
+
+### Mixing policy
+
+The mixer calls `SourceState::advance_frame()` once per connected source per output frame. Its returned effective gain applies to every channel of that frame. A mute request starts a fade. Checking `is_muted()` to skip audio would cut that fade short. An invalid sample or underrun leaves both gain timelines running.
+
+For each channel, replace only missing samples, NaN and either infinity with zero before arithmetic. Apply [ADR 0004](decisions/0004-experimental-mixing-policy.md) to the resulting samples `a` and `b`.
+
+```text
+output = clamp(0.5 * gain_a * a + 0.5 * gain_b * b, -1.0, 1.0)
+```
+
+Each source keeps its factor of `0.5` regardless of the other source's presence, volume or data. Finite samples can exceed the nominal range and cancel before peak protection. Each weighted magnitude is at most half of `f32::MAX`. Products and the sum use `f64` so even half a subnormal `f32` can contribute. Only the sum is clamped and converted to `f32`. The result is finite and in `[-1.0, 1.0]` for every input bit pattern.
+
+With both gains at unity, the [synthetic tests](../../crates/domain/tests/mixing.rs) exercise these examples.
+
+| A | B | Output |
+| --- | --- | --- |
+| 1.0 | 1.0 | 1.0 |
+| 1.0 | 0.0 | 0.5 |
+| 1.0 | -1.0 | 0.0 |
+| 0.8 | 0.4 | Approximately 0.6 |
+| 2.0 | -1.0 | 0.5 |
+| NaN | 1.0 | 0.5 |
+
+For a single constant input of `1.0` fading from unity to silence over four frames, the outputs are `0.375, 0.25, 0.125, 0.0`. Splitting the request into two blocks of two frames preserves the same sequence.
+
+The safe Rust path takes constant auxiliary space and work proportional to frames × channels. On error, clearing costs only the supplied slice length. It performs no allocation, deallocation, blocking, synchronization, logging, I/O or clock reads. These are properties of the implementation. Callback timing and device behavior remain unmeasured.
+
 ## Capture and playback
 
-The following capture, conversion and mixing steps are planned.
+Engine integration, capture, conversion and playback are planned.
 
 - Capture only the scope approved on the sender. Distinguish an isolated route from a copy that remains audible locally. Never capture the receiver's combined output. For the first prototype a device has one role per session.
 - Carry the format, channel layout and frame count together. Validate sizes before reading samples.
 - Accept the native device format. A worker converts it to the [negotiated media format](NETWORK.md#first-media-profile). Never assume a device callback contains exactly one packet.
-- On the receiver, prepare each stream for the output device's rate and channel layout. Use floating-point samples internally for mixing. Replace non-finite input samples with silence before summing. Apply per-source gain with short ramps, sum with headroom and limit peaks before final conversion.
+- On the receiver, align each stream to the output clock, rate and channel layout before calling the [mixer](#experimental-two-source-mixer). Convert the resulting samples to the device format afterward.
 - Mix only remote sources in SDSound. Leave local playback on the OS path. Verify that opening the output preserves other apps' playback.
 
 ## Callback rules

@@ -12,13 +12,17 @@ SDS-01C records [independent platform capabilities](../architecture/decisions/00
 
 SDS-02 began Phase II, the deterministic portable audio core. The [audio formats and units](../architecture/AUDIO.md#audio-formats-and-units) in `sdsound-domain` distinguish source and output frame positions and check interleaved `f32` block sizes and exact sample lengths.
 
-SDS-03 implemented [source state and gain](../architecture/AUDIO.md#source-state-and-gain) in `sdsound-domain`. Each source has independent volume and mute controls, validated linear gain and deterministic transitions measured in output frames. Mixing, buffering, clock synchronization, session management and the Application layer remain planned.
+SDS-03 implemented [source state and gain](../architecture/AUDIO.md#source-state-and-gain) in `sdsound-domain`. Each source has independent volume and mute controls, validated linear gain and deterministic transitions measured in output frames.
+
+SDS-04 completes the Phase II implementation with an [experimental two-source mixer](../architecture/AUDIO.md#experimental-two-source-mixer). [ADR 0004](../architecture/decisions/0004-experimental-mixing-policy.md) records the fixed per-source headroom and final peak protection.
+
+**Phase II checkpoint A** covers the Domain library through the caller's output slice. [Synthetic tests](TESTING.md#two-source-mixer) verify independent controls, partial inputs, strict output validation and deterministic mixing across blocks. Application, session management, engine integration, buffering, clock synchronization, device playback and networking remain planned.
 
 The first end-to-end goal is to hear two independently controlled remote sources and local playback through one pair of headphones. The receiver owns the output. Each sender controls what it shares. The [architecture](../architecture/ARCHITECTURE.md) defines dependency direction and the [design](../product/DESIGN.md) defines the user experience.
 
 ## Milestones
 
-The portable core milestone is in progress. Record results and unresolved limits before advancing claims about support.
+The broader portable core milestone is still in progress. Record results and unresolved limits before advancing claims about support.
 
 | Stage | Work | Evidence of completion |
 | --- | --- | --- |
